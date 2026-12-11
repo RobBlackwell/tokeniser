@@ -58,17 +58,18 @@ def tokenise(tokenizer, text: str) -> list[tuple[int, str]]:
     ids = encoding["input_ids"]
     spans = encoding["offset_mapping"]
 
-    tokens = []
-    for i, (token_id, (start, end)) in enumerate(zip(ids, spans)):
-        # Tokens holding only some bytes of a character share its span; decoding
-        # them alone shows the partial character as "�" instead of repeating it.
-        shares_char = (i > 0 and start < spans[i - 1][1]) or (
-            i + 1 < len(spans) and end > spans[i + 1][0]
-        )
-        piece = tokenizer.decode([token_id]) if shares_char else text[start:end]
-        tokens.append((token_id, piece))
+    # Each token takes the text from its start to the next token's start, so
+    # joining the pieces always reproduces the input. Tokens that share a
+    # character (byte-level pieces of it, or SentencePiece's added "▁" prefix)
+    # give it whole to the last of them; the others get "".
+    starts = [0]
+    for start, _ in spans[1:]:
+        starts.append(max(start, starts[-1]))
+    starts.append(len(text))
 
-    return tokens
+    return [
+        (token_id, text[starts[i] : starts[i + 1]]) for i, token_id in enumerate(ids)
+    ]
 
 
 def main():

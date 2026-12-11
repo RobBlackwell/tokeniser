@@ -22,6 +22,8 @@ echo '{"id": 1, "text": "Hello"}' | ./tokenise.py -t qwen3 --jsonl
 
 Reads `{"id", "text"}` per line and writes `{"id", "tokens", "token_ids"}`.
 
+Token strings are sliced from the input, so joining them reproduces the text exactly. When a tokenizer splits one character across several byte-level tokens, the last token holds the whole character and the others are empty strings.
+
 ## Not supported
 
 Claude (tokenizer unpublished) and GPT-4 / GPT-3.5 (`cl100k_base`; use [tiktoken](https://github.com/openai/tiktoken)).
